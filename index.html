@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+  <style>
+   
+
+body {
+  font-family: Arial;
+  background: #0b0f1a;
+  color: white;
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  text-align: center;
+  padding: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  padding: 20px;
+}
+
+.card {
+  background: #12182b;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+#heatmap div {
+  padding: 10px;
+  margin: 5px;
+  border-radius: 5px;
+  color: white;
+  font-weight: bold;
+  text-align: center;
+  </style>
+<body>
+
+<center>
+<img src="steam.jpeg" alt="Avatar" style="border-radius:50%; height:150px">
+</center>
+<h1> SPIDER TEAM AI </h1>
+
+<div class="grid">
+  <div class="card" id="charts">Agency : Spider Agency<br><img src="apurbo.jpeg" alt="Avatar" style="border-radius:50%; ; height:140px"></div>
+  <div class="card" id="stock-cards">Owner :Mr. Apurbo Sir <img src="yoho.png" alt="Avatar" style="border-radius:50%; ; height:140px"></div>
+</div>
+
+<div style="margin:15px;">
+<div class="card" id="portfolio-weights">Family : Spider Team</div>
+<div class="card" id="prediction-layer">ID : 37475</div>
+
+</div>
+<center>
+<p>&copy; 2026 SPIDER TEAM</p>
+</center>
+
+
+
+  <script>
+    const stocks = {
+  NVDA: {ai: 10, momentum: 0, strength: 0, growth: 0, risk: 0, price: 0},
+  MSFT: {ai: 9, momentum: 0, strength: 0, growth: 0, risk: 0, price: 0},
+  GOOGL:{ai: 9, momentum: 0, strength: 0, growth: 0, risk: 0, price: 0},
+  AMZN: {ai: 8, momentum: 0, strength: 0, growth: 0, risk: 0, price: 0},
+  PLTR: {ai: 7, momentum: 0, strength: 0, growth: 0, risk: 0, price: 0}
+};
+
+const factorWeights = {
+  momentum: 0.3,
+  strength: 0.2,
+  growth: 0.15,
+  ai: 0.2,
+  risk: -0.15
+};
+
+// Score & Signal
+function score(stock){
+  const f = factorWeights;
+  return (f.momentum*stock.momentum + f.strength*stock.strength + f.growth*stock.growth + f.ai*stock.ai + f.risk*stock.risk).toFixed(2);
+}
+function signal(sc){
+  if(sc>8) return "STRONG BUY";
+  if(sc>7) return "BUY";
+  if(sc>6) return "HOLD";
+  return "REDUCE";
+}
+
+// Fake price fetch
+async function fetchPrice(ticker){ return 100 + Math.random()*50; }
+
+// Charts
+const chartCanvas = document.createElement('canvas');
+chartCanvas.id='stockChart';
+document.getElementById('charts').appendChild(chartCanvas);
+const chart = new Chart(chartCanvas, {
+  type:'line',
+  data:{
+    labels:[1,2,3,4,5],
+    datasets: Object.keys(stocks).map(t=>({
+      label:t,
+      data:[100,110,120,130,140],
+      borderColor:'#'+Math.floor(Math.random()*16777215).toString(16),
+      fill:false
+    }))
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{labels:{color:'white'}}},
+    scales:{ y:{ ticks:{color:'white'}}, x:{ ticks:{color:'white'}} }
+  }
+});
+
+async function updateDashboard(){
+  let html = '';
+  let totalScore=0;
+  for(let t in stocks){
+    let s = stocks[t];
+    s.price = await fetchPrice(t);
+    s.momentum = Math.random()*10;
+    s.strength = Math.random()*10;
+    s.growth = Math.random()*10;
+    s.risk = Math.random()*10;
+
+    let sc = parseFloat(score(s));
+    totalScore += sc;
+    html += `<div><b>${t}</b> | Price: ${s.price.toFixed(2)} | Score: ${sc} | Signal: ${signal(sc)}</div>`;
+
+    const dataset = chart.data.datasets.find(d=>d.label===t);
+    dataset.data.push(s.price);
+    if(dataset.data.length>20) dataset.data.shift();
+  }
+  document.getElementById('stock-cards').innerHTML = html;
+
+  // Portfolio weights
+  let weightHtml = '<h3>Portfolio Weights</h3>';
+  for(let t in stocks){
+    let s = stocks[t];
+    let w = (score(s)/totalScore*100).toFixed(2);
+    weightHtml += `<div>${t}: ${w}%</div>`;
+  }
+  document.getElementById('portfolio-weights').innerHTML = weightHtml;
+
+  // Prediction layer
+  let predHtml='<h3>Prediction Layer</h3>';
+  for(let t in stocks){
+    let s = stocks[t];
+    let trend = s.momentum+s.strength-s.risk;
+    let p = trend>15?"UPTREND":trend>10?"MILD UP":trend>5?"SIDEWAYS":"DOWNTREND";
+    predHtml += `<div>${t}: ${p}</div>`;
+  }
+  document.getElementById('prediction-layer').innerHTML = predHtml;
+
+  // Heatmap
+  let heatHtml='';
+  for(let t in stocks){
+    let sc=parseFloat(score(stocks[t]));
+    let color = sc>8? 'green': sc>7? 'lightgreen': sc>6? 'orange':'red';
+    heatHtml += `<div style="background:${color}">${t}: ${sc}</div>`;
+  }
+  document.getElementById('heatmap').innerHTML = heatHtml;
+
+  chart.update();
+}
+
+updateDashboard();
+setInterval(updateDashboard,5000);
+  </script>
+</body>
+</html>
